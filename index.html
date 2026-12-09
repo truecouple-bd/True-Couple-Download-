@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>True Couple — Web Admin Portal</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">❤️</div>
+        <div>
+          <h1>True Couple Admin Portal</h1>
+          <p class="subtitle">আলাদা ব্রাউজার অ্যাডমিন প্যানেল • Firebase Custom Claim সুরক্ষিত</p>
+        </div>
+      </div>
+
+      <div id="topbar-user" class="topbar-user hidden">
+        <span id="admin-email-badge" class="pill pill-green"></span>
+        <button id="sign-out-btn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Setup / Firebase Web Config Panel -->
+      <section id="setup-section" class="card">
+        <div class="card-header">
+          <h2>১. Firebase Web App কনফিগারেশন (Chrome ব্রাউজার সেটআপ)</h2>
+          <span class="pill pill-cyan">Project: gen-lang-client-0504832997</span>
+        </div>
+        <p class="muted">
+          নিরাপত্তার জন্য Web API Key এখানে আগে থেকে হার্ডকোড করা নেই। Firebase Console &rarr; Project Settings &rarr; Your apps (Web) থেকে
+          <code>apiKey</code> এবং <code>appId</code> দিয়ে সেভ করুন (শুধুমাত্র আপনার ব্রাউজারের localStorage-এ সংরক্ষিত হবে)।
+        </p>
+        <form id="firebase-config-form" class="grid-form">
+          <label>
+            Project ID
+            <input id="cfg-project-id" type="text" value="gen-lang-client-0504832997" required />
+          </label>
+          <label>
+            Auth Domain
+            <input id="cfg-auth-domain" type="text" value="gen-lang-client-0504832997.firebaseapp.com" required />
+          </label>
+          <label>
+            Firestore Named Database ID
+            <input id="cfg-database-id" type="text" value="ai-studio-android-truecoup-34902563-7a57-4705-aa16-b74659df7d9b" required />
+          </label>
+          <label>
+            Firebase Web API Key
+            <input id="cfg-api-key" type="password" placeholder="AIza..." required autocomplete="off" />
+          </label>
+          <label>
+            Firebase Web App ID
+            <input id="cfg-app-id" type="text" placeholder="1:508045405527:web:..." required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">কনফিগ সেভ ও সংযুক্ত করুন</button>
+            <button id="clear-config-btn" type="button" class="btn btn-outline">রিসেট</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Google Admin Auth Gate -->
+      <section id="auth-section" class="card hidden">
+        <div class="auth-gate-box">
+          <div class="auth-icon" aria-hidden="true">🔐</div>
+          <h2>অ্যাডমিন Google সাইন-ইন</h2>
+          <p class="muted">
+            এই প্যানেল শুধুমাত্র সার্ভার-ভেরিফাইড <code>admin: true</code> Custom Claim এবং ভেরিফাইড ইমেইলযুক্ত Google অ্যাকাউন্টের জন্য উন্মুক্ত।
+            অ্যান্ড্রয়েড অ্যাপের ভেতর কোনো অ্যাডমিন প্যানেল নেই।
+          </p>
+          <div class="form-actions center">
+            <button id="google-login-btn" type="button" class="btn btn-primary">
+              🌐 Google দিয়ে অ্যাডমিন লগইন করুন
+            </button>
+            <button id="reconfigure-btn" type="button" class="btn btn-outline">
+              Firebase Web Config পরিবর্তন
+            </button>
+          </div>
+          <div id="auth-error-box" class="alert alert-error hidden"></div>
+        </div>
+      </section>
+
+      <!-- Authenticated Admin Workspace -->
+      <section id="dashboard-section" class="hidden">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Pending Payments</span>
+            <strong id="kpi-pending" class="kpi-value text-amber">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Approved Revenue</span>
+            <strong id="kpi-revenue" class="kpi-value text-green">৳0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Withdrawn</span>
+            <strong id="kpi-withdrawn" class="kpi-value text-pink">৳0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Available Balance</span>
+            <strong id="kpi-balance" class="kpi-value text-cyan">৳0</strong>
+          </article>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="tabs" aria-label="Admin sections">
+          <button class="tab-btn active" data-tab="payments" type="button">💳 পেমেন্ট যাচাই</button>
+          <button class="tab-btn" data-tab="config" type="button">⚙️ নম্বর ও কনফিগ</button>
+          <button class="tab-btn" data-tab="withdrawals" type="button">🏦 উইথড্রয়াল</button>
+          <button class="tab-btn" data-tab="logs" type="button">📜 অডিট লগ</button>
+        </nav>
+
+        <!-- Tab 1: Payments -->
+        <section id="tab-payments" class="card tab-panel">
+          <div class="card-header">
+            <h2>সাবস্ক্রিপশন পেমেন্ট সাবমিশন</h2>
+            <div class="filter-group">
+              <button class="chip active" data-filter="ALL" type="button">সবগুলো</button>
+              <button class="chip" data-filter="PENDING" type="button">Pending</button>
+              <button class="chip" data-filter="APPROVED" type="button">Approved</button>
+              <button class="chip" data-filter="REJECTED" type="button">Rejected</button>
+            </div>
+          </div>
+          <div id="payments-empty" class="empty-state hidden">কোনো পেমেন্ট সাবমিশন পাওয়া যায়নি।</div>
+          <div id="payments-list" class="list-stack"></div>
+        </section>
+
+        <!-- Tab 2: App Config (app_config/main) -->
+        <section id="tab-config" class="card tab-panel hidden">
+          <div class="card-header">
+            <h2>পাবলিক পেমেন্ট ও হেল্পলাইন কনফিগারেশন (<code>app_config/main</code>)</h2>
+          </div>
+          <p class="muted">
+            এখান থেকে সেভ করা বিকাশ/নগদ পার্সোনাল নম্বর, মূল্য, মেয়াদ ও হেল্পলাইন তথ্য রিয়েল-টাইমে সব অ্যান্ড্রয়েড ইউজারের অ্যাপে আপডেট হবে।
+            কোনো অ্যাডমিন পাসকোড বা গোপন ক্রেডেনশিয়াল এখানে সংরক্ষণ করা হয় না।
+          </p>
+          <form id="app-config-form" class="grid-form">
+            <label>
+              bKash Personal Number (Send Money)
+              <input id="app-bkash" type="text" maxlength="32" placeholder="01XXXXXXXXX" required />
+            </label>
+            <label>
+              Nagad Personal Number (Send Money)
+              <input id="app-nagad" type="text" maxlength="32" placeholder="01XXXXXXXXX" required />
+            </label>
+            <label>
+              Helpline Number
+              <input id="app-helpline" type="text" maxlength="32" placeholder="01XXXXXXXXX" />
+            </label>
+            <label>
+              Support Email
+              <input id="app-support-email" type="email" maxlength="120" placeholder="support@example.com" />
+            </label>
+            <label>
+              Membership Price (BDT)
+              <input id="app-price" type="number" min="1" max="10000" value="100" required />
+            </label>
+            <label>
+              Duration (Days)
+              <input id="app-duration" type="number" min="1" max="365" value="30" required />
+            </label>
+            <label class="full-span">
+              Payment Instruction
+              <textarea id="app-instruction" rows="2" maxlength="300"></textarea>
+            </label>
+            <div class="form-actions full-span">
+              <button type="submit" class="btn btn-primary">app_config/main সেভ করুন</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Tab 3: Withdrawals -->
+        <section id="tab-withdrawals" class="card tab-panel hidden">
+          <div class="card-header">
+            <h2>উইথড্রয়াল রেকর্ড (<code>admin_withdrawals</code>)</h2>
+          </div>
+          <form id="withdrawal-form" class="grid-form">
+            <label>
+              পরিমাণ (BDT)
+              <input id="wd-amount" type="number" min="1" placeholder="1000" required />
+            </label>
+            <label>
+              মাধ্যম
+              <select id="wd-method" required>
+                <option value="bKash">bKash</option>
+                <option value="Nagad">Nagad</option>
+                <option value="Bank">Bank</option>
+              </select>
+            </label>
+            <label>
+              অ্যাকাউন্ট নম্বর
+              <input id="wd-account" type="text" minlength="6" maxlength="32" placeholder="01XXXXXXXXX" required />
+            </label>
+            <label>
+              নোট (ঐচ্ছিক)
+              <input id="wd-note" type="text" maxlength="200" placeholder="মাসিক উত্তোলন" />
+            </label>
+            <div class="form-actions full-span">
+              <button type="submit" class="btn btn-primary">উইথড্রয়াল রেকর্ড করুন</button>
+            </div>
+          </form>
+          <hr class="divider" />
+          <div id="withdrawals-empty" class="empty-state hidden">এখনো কোনো উইথড্রয়াল রেকর্ড নেই।</div>
+          <div id="withdrawals-list" class="list-stack"></div>
+        </section>
+
+        <!-- Tab 4: Audit Logs -->
+        <section id="tab-logs" class="card tab-panel hidden">
+          <div class="card-header">
+            <h2>অ্যাডমিন অডিট লগ (Append-Only • <code>admin_logs</code>)</h2>
+          </div>
+          <div id="logs-empty" class="empty-state hidden">কোনো অডিট লগ পাওয়া যায়নি।</div>
+          <div id="logs-list" class="list-stack"></div>
+        </section>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
